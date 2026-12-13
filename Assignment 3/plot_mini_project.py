@@ -1,34 +1,30 @@
 """Generate the solver comparison and refinement figures for the mini project."""
-
 import os
 from pathlib import Path
-
-# Dense matrix-vector products usually benefit little from extra BLAS threads.
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
-
 import matplotlib.pyplot as plt
 import numpy as np
 from scipy.linalg import cholesky_banded, cho_solve_banded
-
 import Assignment2 as fd
 import greenfuncsolver as gf
+# Suggestion: Dense matrix-vector products usually benefit little from extra BLAS threads.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
-
+# Parameters
 MU = 3.0
 GRID_SIZES = (100, 200, 400, 800, 1600, 3200)
 TIME_STEPS = (0.04, 0.02, 0.01, 0.005)
 JOINT_PAIRS = ((50, 0.08), (200, 0.04), (800, 0.02), (3200, 0.01))
 
-
+# Initial Profile
 def initial_profile(x):
     return 0.5 * np.cos(np.pi * x / 2)
 
-
+# Save figures
 def save_figure(fig, folder, filename):
     fig.savefig(folder / filename, dpi=220, facecolor="white")
     plt.close(fig)
 
-
+# Plotting functions
 def plot_comparison(folder):
     """Run the original solver functions directly for the comparison plot."""
     n, dt, tf = 400, 0.01, 2.0
@@ -70,7 +66,7 @@ def finite_difference_final(n, dt, tf):
 
     return u
 
-
+# Green Matrix
 def green_matrix(x, dt):
     """Build the same trapezoid-weighted matrix in blocks of rows."""
     weights = np.full(x.size, x[1] - x[0])
@@ -81,7 +77,7 @@ def green_matrix(x, dt):
         matrix[rows] = gf.green_func(x[rows, None], x[None, :], d=dt) * weights
     return matrix
 
-
+# Green Final
 def green_final(n, dt, tf):
     x = np.linspace(-1, 1, n + 1)
     matrix = green_matrix(x, dt)
@@ -95,7 +91,7 @@ def green_final(n, dt, tf):
 
     return u
 
-
+# Run Refinement
 def run_refinement():
     tf = 10.0
     pairs = set(JOINT_PAIRS)
@@ -114,7 +110,7 @@ def run_refinement():
 
     return differences, fd_errors
 
-
+# Plotting functions
 def plot_joint_refinement(differences, folder):
     n = np.array([n for n, _ in JOINT_PAIRS])
     dt = np.array([dt for _, dt in JOINT_PAIRS])
@@ -135,7 +131,7 @@ def plot_joint_refinement(differences, folder):
     fig.suptitle(r"Joint refinement at $t_f=10$")
     save_figure(fig, folder, "joint_refinement.png")
 
-
+# Plotting functions
 def plot_fixed_step_refinement(differences, fd_errors, folder):
     n = np.array(GRID_SIZES)
     h_squared = (2 / n) ** 2
@@ -165,7 +161,7 @@ def plot_fixed_step_refinement(differences, fd_errors, folder):
     fig.suptitle(r"Spatial and temporal refinement at $t_f=10$")
     save_figure(fig, folder, "fixed_step_refinement.png")
 
-
+# Main function
 def main():
     plt.rcParams.update({
         "axes.grid": True,
@@ -174,7 +170,7 @@ def main():
         "axes.spines.right": False,
     })
     folder = Path(__file__).resolve().parent / "mini_project_figures"
-    folder.mkdir(exist_ok=True)
+    folder.mkdir(exist_ok=True) # Create the folder if it doesn't exist
     plot_comparison(folder)
     differences, fd_errors = run_refinement()
     plot_joint_refinement(differences, folder)
